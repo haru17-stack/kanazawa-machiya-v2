@@ -8,10 +8,19 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- html5-qrcode CDN -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <!-- Leaflet (GPSインタラクティブ地図) CDN -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 @keyframes stampPress {0%{transform:scale(1.45) rotate(-12deg);opacity:.15}65%{transform:scale(.92) rotate(3deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 .stamp-new {animation:stampPress .55s ease-out both;}
 @media(prefers-reduced-motion:reduce){.stamp-new{animation:none}}
+#machiya-map { height: 260px; width: 100%; z-index: 10; }
+.current-loc-dot {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #2563eb; border: 3px solid #ffffff;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.25);
+}
 </style>
 </head>
 <body class="bg-gray-50 text-gray-800 font-sans pb-28">
@@ -21,7 +30,7 @@
         <div class="max-w-md mx-auto flex items-center justify-between gap-2">
             <div class="text-left">
                 <h1 class="text-lg font-bold leading-tight">金澤町家巡りアプリ</h1>
-                <p class="text-[11px] text-amber-200">QRでスタンプ＆解説・5分限定デモクーポン</p>
+                <p class="text-[11px] text-amber-200">GPSマップ＆QRスタンプ・5分限定デモクーポン</p>
             </div>
             <span id="header-progress" class="text-[11px] font-bold bg-amber-800 border border-amber-600 px-2.5 py-1 rounded-full whitespace-nowrap">
                 0/4 達成
@@ -48,34 +57,38 @@
                 <ul id="brief-highlights" class="text-[11px] text-gray-700 space-y-1"></ul>
             </div>
             <div class="flex gap-1.5">
-                <a id="brief-map-link" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 text-center bg-blue-600 text-white py-1.5 rounded text-[11px] font-bold">🗺️ 地図で開く</a>
+                <a id="brief-map-link" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 text-center bg-blue-600 text-white py-1.5 rounded text-[11px] font-bold">🗺️ Googleマップで案内</a>
                 <button type="button" onclick="switchTab('stamps')" class="flex-1 bg-amber-700 text-white py-1.5 rounded text-[11px] font-bold">🎟️ 特典を見る</button>
             </div>
         </section>
 
-        <!-- タブ1: マップ画面 -->
+        <!-- タブ1: GPSマップ画面 -->
         <div id="tab-map" class="tab-content">
             <div class="flex justify-between items-center mb-2">
-                <h2 class="text-md font-bold text-amber-900">📍 Googleマップ＆町家スポット</h2>
+                <h2 class="text-md font-bold text-amber-900">📍 GPS現在地マップ＆町家スポット</h2>
                 <button type="button" onclick="jumpToNextSpot()" class="text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-full font-bold transition">
                     ▶ 次のスポットへ
                 </button>
             </div>
 
-            <div class="w-full h-56 rounded-lg shadow mb-3 overflow-hidden border border-amber-200">
-                <iframe
-                    width="100%"
-                    height="100%"
-                    style="border:0;"
-                    allowfullscreen=""
-                    loading="lazy"
-                    referrerpolicy="no-referrer-when-downgrade"
-                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d6399.6!2d136.655!3d36.570!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x5ff8c5d2b7a9b1c7%3A0x0!2z6YeO5rWZ5paw55S6!5e0!3m2!1sja!2sjp!4v1700000000000!5m2!1sja!2sjp">
-                </iframe>
+            <!-- GPSインタラクティブマップ -->
+            <div class="bg-white rounded-lg shadow border border-amber-200 overflow-hidden mb-2">
+                <div id="machiya-map"></div>
+                <div class="p-2 bg-amber-50/70 border-t border-amber-200 flex items-center justify-between gap-2">
+                    <span id="gps-status" class="text-[10px] text-gray-700 font-bold truncate">📡 GPS未取得（「現在地を表示」をタップ）</span>
+                    <div class="flex gap-1 shrink-0">
+                        <button type="button" onclick="locateUser(true)" class="bg-blue-600 active:scale-95 text-white text-[10px] font-bold px-2.5 py-1 rounded shadow-sm">
+                            📍 現在地を表示
+                        </button>
+                        <button type="button" onclick="fitAllSpots()" class="bg-white border border-amber-300 text-amber-900 text-[10px] font-bold px-2 py-1 rounded">
+                            全体
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <p class="text-[11px] text-gray-600 mb-3 bg-amber-50 p-2.5 rounded border border-amber-200 leading-relaxed">
-                💡 【試作・デモ版】現地の町家を訪れ、「QR読取」からカメラを起動してQRコードを読み込むと、スタンプとデモ用の特典クーポンがたまります。実際の施設でクーポンは利用できません。
+                💡 【試作・デモ版】「現在地を表示」で位置情報を許可すると、地図上の青い丸に現在地が反映され、各町家までの距離が表示されます。実際の施設でデモ用クーポンは利用できません。
             </p>
 
             <div class="bg-white p-3 rounded-lg shadow">
@@ -183,6 +196,8 @@
                 "name": "旧涌波家住宅（ひがし茶屋休憩館）",
                 "category": "歴史的町家・文化財",
                 "badgeColor": "bg-red-100 text-red-800",
+                "lat": 36.5726,
+                "lng": 136.6669,
                 "query": "金沢市観音町1丁目3番8号",
                 "desc": "江戸時代末期に建てられたと推定される町家。現在はひがし茶屋休憩館として活用されています。",
                 "history": "江戸時代に藩の許可を得て整備された茶屋建築の姿を色濃く残す町家です。外からは見えにくく内から外を見渡せる繊細な木製格子「木虫籠（きむすこ）」が特徴で、2003年の調査に基づき明治期の姿へ復元整備されました。格式高い二階建ての造りと優美な街並みが調和し、当時の文化と静謐な空気を体感できます。",
@@ -202,6 +217,8 @@
                 "name": "金澤町家情報館",
                 "category": "町家の保全・情報発信",
                 "badgeColor": "bg-blue-100 text-blue-800",
+                "lat": 36.5612,
+                "lng": 136.6615,
                 "query": "金沢市茨木町53番地",
                 "desc": "歴史ある町家を改修し、金澤町家の保全や活用について情報を発信する施設です。",
                 "history": "江戸時代に建築された町家を整備した施設で、梁や柱などの構造美を残しながら暮らしと建築文化を学べます。夕暮れ時に灯る柔らかな明かりと周辺環境の調和の中で、金澤町家の「住まう・活かす」魅力を間近に感じられる拠点です。",
@@ -221,6 +238,8 @@
                 "name": "金沢学生のまち市民交流館（学生の家）",
                 "category": "大正期の町家・交流施設",
                 "badgeColor": "bg-green-100 text-green-800",
+                "lat": 36.5608,
+                "lng": 136.6524,
                 "query": "金沢市片町2丁目5番17号",
                 "desc": "大正時代の町家を改修した「学生の家」があり、学生と市民の交流に利用されています。",
                 "history": "1916年（大正5年）に旧佐野家の本宅として建てられた町家を改修した交流拠点です。通りから奥へ続く細長い間取りや意匠を残しつつ、中庭の光を取り込む心地よい空間で学生と市民の活動をつないでいます。",
@@ -240,6 +259,8 @@
                 "name": "旧中村邸",
                 "category": "近代の町家・歴史的建築",
                 "badgeColor": "bg-purple-100 text-purple-800",
+                "lat": 36.5572,
+                "lng": 136.6606,
                 "query": "金沢市本多町3丁目2番30号",
                 "desc": "昭和初期に建てられた高町家形式の歴史的建築です。公開日は事前確認が必要です。",
                 "history": "酒造業を営んだ中村氏の住居として1928年に建てられ、1966年に現在地へ移築改装された高町家形式の建築です。歴史ある建物を「残す」だけでなく移築してつないだ、近代町家保全の歩みを体感できます。",
@@ -265,6 +286,14 @@
         let newestStampId = null;
         let pendingSpotId = null;
 
+        // GPS・Leaflet関連
+        let map = null;
+        let userMarker = null;
+        let userAccuracyCircle = null;
+        let gpsWatchId = null;
+        let currentUserPos = null;
+        let spotMarkers = {};
+
         let unlockedCoupons = new Set([
             ...JSON.parse(localStorage.getItem('kanazawa_coupon_unlocked') || '[]'),
             ...collectedStamps,
@@ -274,6 +303,132 @@
             localStorage.setItem('kanazawa_coupon_unlocked', JSON.stringify([...unlockedCoupons]));
         }
         saveUnlockedCoupons();
+
+        // 2点間の距離(m)を計算（ヒュベニ・ハバーサイン近似）
+        function calcDistanceMeters(lat1, lng1, lat2, lng2) {
+            const R = 6371000;
+            const toRad = deg => deg * Math.PI / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLng = toRad(lng2 - lng1);
+            const a = Math.sin(dLat / 2) ** 2 +
+                      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                      Math.sin(dLng / 2) ** 2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function formatDistance(meters) {
+            const walkMin = Math.max(1, Math.round(meters / 80));
+            if (meters < 1000) return `約 ${Math.round(meters)} m（徒歩約${walkMin}分）`;
+            return `約 ${(meters / 1000).toFixed(1)} km（徒歩約${walkMin}分）`;
+        }
+
+        function initMap() {
+            map = L.map('machiya-map').setView([36.5635, 136.6600], 14);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            spots.forEach(spot => {
+                const marker = L.marker([spot.lat, spot.lng]).addTo(map);
+                marker.bindPopup(`
+                    <div style="min-width:160px;">
+                        <div style="font-weight:bold;font-size:12px;margin-bottom:4px;">${spot.name}</div>
+                        <div style="font-size:10px;color:#555;margin-bottom:6px;">${spot.category}</div>
+                        <button type="button" onclick="showBriefCard(spots.find(s=>s.id===${spot.id}))" style="background:#b45309;color:#fff;border:none;border-radius:4px;padding:4px 8px;font-size:11px;font-weight:bold;width:100%;cursor:pointer;">
+                            📖 解説を表示
+                        </button>
+                    </div>
+                `);
+                spotMarkers[spot.id] = marker;
+            });
+            fitAllSpots();
+        }
+
+        function fitAllSpots() {
+            if (!map) return;
+            const bounds = L.latLngBounds(spots.map(s => [s.lat, s.lng]));
+            if (currentUserPos) bounds.extend([currentUserPos.lat, currentUserPos.lng]);
+            map.fitBounds(bounds, { padding: [24, 24] });
+        }
+
+        function updateDistancesUI() {
+            if (!currentUserPos) return;
+            spots.forEach(spot => {
+                const el = document.getElementById(`dist-badge-${spot.id}`);
+                if (!el) return;
+                const d = calcDistanceMeters(currentUserPos.lat, currentUserPos.lng, spot.lat, spot.lng);
+                el.textContent = `📏 ${formatDistance(d)}`;
+                el.classList.remove('hidden');
+            });
+        }
+
+        function locateUser(centerMap = false) {
+            const statusEl = document.getElementById('gps-status');
+            if (!navigator.geolocation) {
+                statusEl.textContent = '⚠️ この端末はGPSに未対応です';
+                return;
+            }
+            statusEl.textContent = '📡 現在地を取得中...';
+
+            const onPosition = (pos) => {
+                const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+                currentUserPos = { lat, lng, accuracy };
+
+                if (!userMarker) {
+                    const icon = L.divIcon({
+                        className: '',
+                        html: '<div class="current-loc-dot"></div>',
+                        iconSize: [16, 16],
+                        iconAnchor: [8, 8]
+                    });
+                    userMarker = L.marker([lat, lng], { icon, zIndexOffset: 1000 }).addTo(map).bindPopup('あなたの現在地');
+                    userAccuracyCircle = L.circle([lat, lng], {
+                        radius: Math.min(accuracy, 200),
+                        color: '#2563eb',
+                        fillColor: '#3b82f6',
+                        fillOpacity: 0.12,
+                        weight: 1
+                    }).addTo(map);
+                } else {
+                    userMarker.setLatLng([lat, lng]);
+                    userAccuracyCircle.setLatLng([lat, lng]).setRadius(Math.min(accuracy, 200));
+                }
+
+                statusEl.textContent = `✅ GPS取得済（誤差 約${Math.round(accuracy)}m）`;
+                updateDistancesUI();
+                if (centerMap) map.setView([lat, lng], 16, { animate: true });
+            };
+
+            const onError = (err) => {
+                if (err.code === 1) {
+                    statusEl.textContent = '⚠️ 位置情報の許可がオフです';
+                } else {
+                    statusEl.textContent = '⚠️ 現在地を取得できませんでした';
+                }
+            };
+
+            navigator.geolocation.getCurrentPosition(onPosition, onError, {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 10000
+            });
+
+            if (gpsWatchId === null) {
+                gpsWatchId = navigator.geolocation.watchPosition(onPosition, () => {}, {
+                    enableHighAccuracy: true,
+                    maximumAge: 5000
+                });
+            }
+        }
+
+        function focusSpotOnMap(spotId) {
+            const spot = spots.find(s => s.id === spotId);
+            if (!spot || !map) return;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            map.setView([spot.lat, spot.lng], 17, { animate: true });
+            if (spotMarkers[spotId]) spotMarkers[spotId].openPopup();
+        }
 
         function saveSpotNote(spotId, value) {
             spotNotes[spotId] = value;
@@ -298,8 +453,7 @@
         function jumpToNextSpot() {
             const nextSpot = spots.find(s => !collectedStamps.includes(s.id)) || spots[0];
             showBriefCard(nextSpot);
-            const el = document.getElementById(`spot-card-${nextSpot.id}`);
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            focusSpotOnMap(nextSpot.id);
         }
 
         function resetStamps() {
@@ -353,10 +507,11 @@
             const highlightsHtml = spot.highlights.map(h => `<li>・${h}</li>`).join('');
             const noteVal = (spotNotes[spot.id] || '').replace(/"/g, '&quot;');
             item.innerHTML = `
-                <div class="flex justify-between items-start mb-1">
+                <div class="flex justify-between items-start gap-1 mb-1">
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded ${spot.badgeColor}">📍 ${spot.category}</span>
-                    <span class="text-[10px] text-gray-400">${spot.address}</span>
+                    <span id="dist-badge-${spot.id}" class="hidden text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded"></span>
                 </div>
+                <div class="text-[10px] text-gray-400 mb-1">${spot.address}</div>
                 <h4 class="font-bold text-sm text-gray-800 mb-2">${spot.name}</h4>
                 <img src="${spot.image}" alt="${spot.name}の写真" class="w-full h-40 object-cover rounded mb-2 bg-amber-50" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
                 <p style="display:none" class="text-xs bg-amber-50 rounded p-3 mb-2 text-amber-900">📷 写真準備中：imagesフォルダに撮影・利用許可済みの写真を追加してください。</p>
@@ -368,11 +523,14 @@
                 <input type="text" value="${noteVal}" placeholder="ひとことメモ（自動保存）" onchange="saveSpotNote(${spot.id}, this.value)" class="w-full border border-gray-200 bg-white rounded px-2 py-1 text-[11px] mb-2">
                 <a href="${spot.source}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-700 underline block mb-2">情報の出典・詳しい紹介を見る</a>
                 <div class="flex flex-wrap justify-end gap-1.5">
+                    <button type="button" onclick="focusSpotOnMap(${spot.id})" class="bg-white text-blue-700 border border-blue-300 px-2.5 py-1.5 rounded text-[11px] font-bold">
+                        📌 地図で見る
+                    </button>
                     <button type="button" onclick="showBriefCard(spots.find(s=>s.id===${spot.id}));window.scrollTo({top:0,behavior:'smooth'})" class="bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded text-[11px] font-bold">
                         📖 要約表示
                     </button>
                     <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.query)}" target="_blank" rel="noopener noreferrer" class="bg-blue-600 active:scale-95 text-white px-3 py-1.5 rounded text-[11px] font-bold flex items-center shadow-sm transition">
-                        🗺️ Googleマップ
+                        🗺️ 経路案内
                     </a>
                     <span id="map-stamp-${spot.id}" class="px-3 py-1.5 rounded text-[11px] font-bold shadow-sm ${hasStamp ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-gray-200 text-gray-600'}">
                         ${hasStamp ? '✅ 取得済' : '🔒 未獲得'}
@@ -634,9 +792,13 @@
                 }
             });
             window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (tabName === 'map' && map) {
+                setTimeout(() => map.invalidateSize(), 150);
+            }
             if (tabName === 'scan') startScanner();
         }
 
+        initMap();
         updateStampsUI();
     </script>
 </body>
