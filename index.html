@@ -17,9 +17,16 @@
 <body class="bg-gray-50 text-gray-800 font-sans pb-28">
 
     <!-- ヘッダー -->
-    <header class="bg-amber-900 text-white p-4 shadow-md text-center sticky top-0 z-40">
-        <h1 class="text-lg font-bold">金澤町家巡りアプリ</h1>
-        <p class="text-xs text-amber-200">カメラでQRを読み取ってスタンプ＆クーポンGET！</p>
+    <header class="bg-amber-900 text-white p-4 shadow-md sticky top-0 z-40">
+        <div class="max-w-md mx-auto flex items-center justify-between gap-2">
+            <div class="text-left">
+                <h1 class="text-lg font-bold leading-tight">金澤町家巡りアプリ</h1>
+                <p class="text-[11px] text-amber-200">QRでスタンプ＆解説・5分限定デモクーポン</p>
+            </div>
+            <span id="header-progress" class="text-[11px] font-bold bg-amber-800 border border-amber-600 px-2.5 py-1 rounded-full whitespace-nowrap">
+                0/4 達成
+            </span>
+        </div>
     </header>
 
     <!-- メインコンテンツ -->
@@ -28,14 +35,21 @@
         <!-- QR読取直後・選択時のコンパクト解説バナー -->
         <section id="spot-brief-card" class="hidden mb-4 bg-white border-2 border-amber-300 rounded-xl p-3.5 shadow-sm">
             <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">📖 読み取りスポット解説</span>
+                <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">📖 読み取りスポット解説</span>
+                    <span id="brief-readtime" class="text-[10px] text-gray-500"></span>
+                </div>
                 <button type="button" onclick="closeBriefCard()" class="text-xs text-gray-500 hover:text-gray-800 font-bold">✕ 閉じる</button>
             </div>
             <h3 id="brief-title" class="text-sm font-bold text-amber-950 mb-1"></h3>
             <p id="brief-history" class="text-xs leading-relaxed text-gray-700 mb-2"></p>
-            <div class="bg-amber-50/90 border border-amber-200/80 rounded-lg p-2.5">
+            <div class="bg-amber-50/90 border border-amber-200/80 rounded-lg p-2.5 mb-2.5">
                 <p class="text-[11px] font-bold text-amber-950 mb-1">✨ 見どころポイント</p>
                 <ul id="brief-highlights" class="text-[11px] text-gray-700 space-y-1"></ul>
+            </div>
+            <div class="flex gap-1.5">
+                <a id="brief-map-link" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 text-center bg-blue-600 text-white py-1.5 rounded text-[11px] font-bold">🗺️ 地図で開く</a>
+                <button type="button" onclick="switchTab('stamps')" class="flex-1 bg-amber-700 text-white py-1.5 rounded text-[11px] font-bold">🎟️ 特典を見る</button>
             </div>
         </section>
 
@@ -43,7 +57,9 @@
         <div id="tab-map" class="tab-content">
             <div class="flex justify-between items-center mb-2">
                 <h2 class="text-md font-bold text-amber-900">📍 Googleマップ＆町家スポット</h2>
-                <span class="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold">Googleマップ連携</span>
+                <button type="button" onclick="jumpToNextSpot()" class="text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-full font-bold transition">
+                    ▶ 次のスポットへ
+                </button>
             </div>
 
             <div class="w-full h-56 rounded-lg shadow mb-3 overflow-hidden border border-amber-200">
@@ -59,7 +75,7 @@
             </div>
 
             <p class="text-[11px] text-gray-600 mb-3 bg-amber-50 p-2.5 rounded border border-amber-200 leading-relaxed">
-                💡 【試作・デモ版】現地の町家を訪れ、「QR読取」からカメラを起動してポスターのQRコードを読み込むと、スタンプとデモ用の特典クーポンがたまります。実際の施設でクーポンは利用できません。
+                💡 【試作・デモ版】現地の町家を訪れ、「QR読取」からカメラを起動してQRコードを読み込むと、スタンプとデモ用の特典クーポンがたまります。実際の施設でクーポンは利用できません。
             </p>
 
             <div class="bg-white p-3 rounded-lg shadow">
@@ -73,14 +89,14 @@
             <h2 class="text-md font-bold mb-2 text-amber-900">📷 QRコードを読み込む</h2>
             <p class="text-xs text-gray-600 mb-3">現地の町家にあるQRコードをカメラにかざしてください。</p>
 
-            <div class="bg-white p-3 rounded-lg shadow mb-4 text-center">
+            <div class="bg-white p-3 rounded-lg shadow mb-3 text-center">
                 <div id="reader" class="w-full rounded overflow-hidden mb-2 bg-gray-100 min-h-[220px]"></div>
                 <div id="scan-result" class="text-xs font-bold text-amber-900 mt-2">カメラを起動中...</div>
             </div>
 
             <div class="flex gap-2 mb-4">
-                <button onclick="startScanner()" class="flex-1 bg-amber-700 active:scale-95 text-white py-2.5 rounded text-xs font-bold shadow hover:bg-amber-800 transition">カメラを起動する</button>
-                <button onclick="stopScanner()" class="flex-1 bg-gray-300 active:scale-95 text-gray-700 py-2.5 rounded text-xs font-bold shadow hover:bg-gray-400 transition">カメラを停止</button>
+                <button type="button" onclick="startScanner()" class="flex-1 bg-amber-700 active:scale-95 text-white py-2.5 rounded text-xs font-bold shadow hover:bg-amber-800 transition">カメラを起動する</button>
+                <button type="button" onclick="stopScanner()" class="flex-1 bg-gray-300 active:scale-95 text-gray-700 py-2.5 rounded text-xs font-bold shadow hover:bg-gray-400 transition">カメラを停止</button>
             </div>
 
             <div class="bg-amber-50 p-3 rounded-lg border border-amber-200 mb-4">
@@ -96,12 +112,25 @@
             <p class="text-xs text-gray-600 mb-3">集めたスタンプと、それぞれのスポットで使える個別クーポンを確認できます。</p>
 
             <div class="bg-white p-3 rounded-lg shadow mb-4">
-                <div class="flex justify-between items-center mb-2"><h3 class="font-bold text-sm text-amber-900">スタンプ獲得状況</h3><span id="stamp-count" class="font-bold text-amber-900" aria-live="polite">0 / 4個</span></div>
-                <div id="stamp-progress" role="progressbar" aria-label="スタンプ獲得状況" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" class="h-3 bg-gray-200 rounded-full overflow-hidden mb-3"><div id="stamp-progress-fill" class="h-full bg-amber-700 transition-all duration-500" style="width:0%"></div></div>
-                <div id="stamp-complete" class="hidden bg-amber-100 border border-amber-300 rounded-lg p-3 mb-3 text-center text-amber-900 font-bold text-sm" role="status">🎉 全4種類コンプリート！<br><span class="text-xs">金澤町家巡り達成おめでとうございます！</span></div>
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="font-bold text-sm text-amber-900">スタンプ獲得状況</h3>
+                    <span id="stamp-count" class="font-bold text-amber-900" aria-live="polite">0 / 4個</span>
+                </div>
+                <div id="stamp-progress" role="progressbar" aria-label="スタンプ獲得状況" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" class="h-3 bg-gray-200 rounded-full overflow-hidden mb-3">
+                    <div id="stamp-progress-fill" class="h-full bg-amber-700 transition-all duration-500" style="width:0%"></div>
+                </div>
+                <div id="stamp-complete" class="hidden bg-amber-100 border border-amber-300 rounded-lg p-3 mb-3 text-center text-amber-900 font-bold text-sm" role="status">
+                    🎉 全4種類コンプリート！<br><span class="text-xs">金澤町家巡り達成おめでとうございます！</span>
+                </div>
                 <div class="grid grid-cols-2 gap-3" id="stamp-grid"></div>
-                <button type="button" onclick="resetStamps()" class="mt-4 w-full border border-red-400 text-red-700 rounded-lg py-2 text-xs font-bold">↻ スタンプをリセット</button>
-                <p class="text-[10px] text-gray-500 text-center mt-2">スタンプのみ初期化します。クーポンの獲得・発券履歴は保持されます。</p>
+
+                <div class="grid grid-cols-2 gap-2 mt-4">
+                    <button type="button" onclick="resetStamps()" class="border border-red-400 text-red-700 rounded-lg py-2 text-xs font-bold">↻ スタンプをリセット</button>
+                    <button type="button" onclick="exportSessionLog()" class="border border-amber-500 text-amber-900 bg-amber-50 rounded-lg py-2 text-xs font-bold">📋 検証ログをコピー</button>
+                </div>
+                <button type="button" onclick="resetAllDemoData()" class="mt-2 w-full text-[10px] text-gray-500 underline py-1">
+                    次のモニター用にクーポン履歴・メモも含めて完全初期化
+                </button>
             </div>
 
             <!-- スポット別クーポン一覧コンテナ -->
@@ -121,10 +150,10 @@
                 ・5分経過するとクーポンは失効し、消去されます。
             </p>
             <div class="flex gap-2">
-                <button onclick="closeModal()" class="flex-1 py-2 bg-gray-200 text-gray-700 text-xs font-bold rounded hover:bg-gray-300">
+                <button type="button" onclick="closeModal()" class="flex-1 py-2 bg-gray-200 text-gray-700 text-xs font-bold rounded hover:bg-gray-300">
                     キャンセル
                 </button>
-                <button id="modal-confirm-btn" class="flex-1 py-2 bg-amber-600 text-white text-xs font-bold rounded shadow hover:bg-amber-700">
+                <button type="button" id="modal-confirm-btn" class="flex-1 py-2 bg-amber-600 text-white text-xs font-bold rounded shadow hover:bg-amber-700">
                     理解したうえで発券する
                 </button>
             </div>
@@ -133,21 +162,20 @@
 
     <!-- ボトムナビゲーション -->
     <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-around p-3 shadow-lg max-w-md mx-auto z-50 pb-[env(safe-area-inset-bottom)]">
-        <button onclick="switchTab('map')" id="btn-map" class="flex flex-col items-center text-amber-900 font-bold text-xs">
+        <button type="button" onclick="switchTab('map')" id="btn-map" class="flex flex-col items-center text-amber-900 font-bold text-xs">
             <span class="text-xl">🗺️</span>
             <span>マップ</span>
         </button>
-        <button onclick="switchTab('scan')" id="btn-scan" class="flex flex-col items-center text-gray-400 text-xs">
+        <button type="button" onclick="switchTab('scan')" id="btn-scan" class="flex flex-col items-center text-gray-400 text-xs">
             <span class="text-xl">📷</span>
             <span>QR読取</span>
         </button>
-        <button onclick="switchTab('stamps')" id="btn-stamps" class="flex flex-col items-center text-gray-400 text-xs">
+        <button type="button" onclick="switchTab('stamps')" id="btn-stamps" class="flex flex-col items-center text-gray-400 text-xs">
             <span class="text-xl">⛩️</span>
             <span>スタンプ・特典</span>
         </button>
     </nav>
 
-    <!-- アプリのロジック -->
     <script>
         const spots = [
             {
@@ -230,10 +258,12 @@
 
         let collectedStamps = JSON.parse(localStorage.getItem('kanazawa_stamps')) || [];
         let couponStates = JSON.parse(localStorage.getItem('kanazawa_coupon_states')) || {};
+        let spotNotes = JSON.parse(localStorage.getItem('kanazawa_spot_notes')) || {};
         let html5QrCode = null;
         let scannerIsRunning = false;
         let timerIntervals = {};
         let newestStampId = null;
+        let pendingSpotId = null;
 
         let unlockedCoupons = new Set([
             ...JSON.parse(localStorage.getItem('kanazawa_coupon_unlocked') || '[]'),
@@ -245,17 +275,31 @@
         }
         saveUnlockedCoupons();
 
+        function saveSpotNote(spotId, value) {
+            spotNotes[spotId] = value;
+            localStorage.setItem('kanazawa_spot_notes', JSON.stringify(spotNotes));
+        }
+
         function showBriefCard(spot) {
             const card = document.getElementById('spot-brief-card');
+            const sec = Math.max(15, Math.round(spot.history.length / 8));
+            document.getElementById('brief-readtime').textContent = `約${sec}秒で読めます`;
             document.getElementById('brief-title').textContent = spot.name;
             document.getElementById('brief-history').textContent = spot.history;
-            const listEl = document.getElementById('brief-highlights');
-            listEl.innerHTML = spot.highlights.map(h => `<li>・${h}</li>`).join('');
+            document.getElementById('brief-highlights').innerHTML = spot.highlights.map(h => `<li>・${h}</li>`).join('');
+            document.getElementById('brief-map-link').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.query)}`;
             card.classList.remove('hidden');
         }
 
         function closeBriefCard() {
             document.getElementById('spot-brief-card').classList.add('hidden');
+        }
+
+        function jumpToNextSpot() {
+            const nextSpot = spots.find(s => !collectedStamps.includes(s.id)) || spots[0];
+            showBriefCard(nextSpot);
+            const el = document.getElementById(`spot-card-${nextSpot.id}`);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
         function resetStamps() {
@@ -266,41 +310,79 @@
             updateStampsUI();
         }
 
+        function resetAllDemoData() {
+            if (!confirm('スタンプ・クーポン履歴・メモをすべて初期化しますか？')) return;
+            collectedStamps = [];
+            couponStates = {};
+            spotNotes = {};
+            unlockedCoupons = new Set();
+            newestStampId = null;
+            localStorage.removeItem('kanazawa_stamps');
+            localStorage.removeItem('kanazawa_coupon_states');
+            localStorage.removeItem('kanazawa_coupon_unlocked');
+            localStorage.removeItem('kanazawa_spot_notes');
+            closeBriefCard();
+            updateStampsUI();
+        }
+
+        function exportSessionLog() {
+            const summary = {
+                exportedAt: new Date().toISOString(),
+                stampCount: collectedStamps.length,
+                collectedStamps,
+                couponStates,
+                spotNotes
+            };
+            const text = JSON.stringify(summary, null, 2);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('検証ログ（JSON）をクリップボードにコピーしました。');
+                }).catch(() => prompt('以下をコピーしてください', text));
+            } else {
+                prompt('以下をコピーしてください', text);
+            }
+        }
+
         // スポット一覧の表示
         const spotListEl = document.getElementById('spot-list');
         spots.forEach(spot => {
             const hasStamp = collectedStamps.includes(spot.id);
             const item = document.createElement('div');
+            item.id = `spot-card-${spot.id}`;
             item.className = "p-3 bg-gray-50 border border-gray-200 rounded-lg";
             const highlightsHtml = spot.highlights.map(h => `<li>・${h}</li>`).join('');
+            const noteVal = (spotNotes[spot.id] || '').replace(/"/g, '&quot;');
             item.innerHTML = `
                 <div class="flex justify-between items-start mb-1">
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded ${spot.badgeColor}">📍 ${spot.category}</span>
                     <span class="text-[10px] text-gray-400">${spot.address}</span>
                 </div>
                 <h4 class="font-bold text-sm text-gray-800 mb-2">${spot.name}</h4>
-                <img src="${spot.image}" alt="${spot.name}の写真（撮影・利用許可済みの画像を追加してください）" class="w-full h-40 object-cover rounded mb-2 bg-amber-50" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+                <img src="${spot.image}" alt="${spot.name}の写真" class="w-full h-40 object-cover rounded mb-2 bg-amber-50" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
                 <p style="display:none" class="text-xs bg-amber-50 rounded p-3 mb-2 text-amber-900">📷 写真準備中：imagesフォルダに撮影・利用許可済みの写真を追加してください。</p>
                 <p class="text-[11px] text-gray-700 leading-relaxed mb-2"><strong>歴史・特徴：</strong>${spot.history}</p>
                 <div class="bg-amber-50/80 border border-amber-200/70 rounded p-2 mb-2">
                     <p class="text-[10px] font-bold text-amber-950 mb-0.5">見どころポイント</p>
                     <ul class="text-[10px] text-gray-700 space-y-0.5">${highlightsHtml}</ul>
                 </div>
+                <input type="text" value="${noteVal}" placeholder="ひとことメモ（自動保存）" onchange="saveSpotNote(${spot.id}, this.value)" class="w-full border border-gray-200 bg-white rounded px-2 py-1 text-[11px] mb-2">
                 <a href="${spot.source}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-700 underline block mb-2">情報の出典・詳しい紹介を見る</a>
-                <p class="text-[11px] text-gray-600 mb-2">${spot.desc}</p>
-                <div class="flex justify-end gap-1.5">
-                    <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.query)}" target="_blank" class="bg-blue-600 active:scale-95 text-white px-3 py-1.5 rounded text-[11px] font-bold flex items-center shadow-sm transition">
-                        🗺️ Googleマップで見る
+                <div class="flex flex-wrap justify-end gap-1.5">
+                    <button type="button" onclick="showBriefCard(spots.find(s=>s.id===${spot.id}));window.scrollTo({top:0,behavior:'smooth'})" class="bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded text-[11px] font-bold">
+                        📖 要約表示
+                    </button>
+                    <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.query)}" target="_blank" rel="noopener noreferrer" class="bg-blue-600 active:scale-95 text-white px-3 py-1.5 rounded text-[11px] font-bold flex items-center shadow-sm transition">
+                        🗺️ Googleマップ
                     </a>
                     <span id="map-stamp-${spot.id}" class="px-3 py-1.5 rounded text-[11px] font-bold shadow-sm ${hasStamp ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-gray-200 text-gray-600'}">
-                        ${hasStamp ? '✅ スタンプ取得済' : '🔒 未獲得'}
+                        ${hasStamp ? '✅ 取得済' : '🔒 未獲得'}
                     </span>
                 </div>
             `;
             spotListEl.appendChild(item);
         });
 
-        // 読み取り用QRコード＆シミュレーションボタンの生成
+        // デモ用QRカード生成
         const qrDisplayContainer = document.getElementById('qr-display-container');
         spots.forEach(spot => {
             const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(spot.qrCode)}`;
@@ -308,66 +390,47 @@
             card.className = "bg-white p-2 border border-amber-200 rounded text-center flex flex-col items-center shadow-sm";
             card.innerHTML = `
                 <span class="text-[10px] font-bold text-amber-900 mb-1 truncate w-full">${spot.name}</span>
-                <img src="${qrApiUrl}" alt="${spot.name} QRコード" class="w-24 h-24 my-1 border rounded p-1 bg-white">
-                <button onclick="handleScanSuccess('${spot.qrCode}')" class="mt-1 w-full bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-900 border border-amber-300 rounded text-[9px] py-1 font-bold transition">
+                <img src="${qrApiUrl}" alt="${spot.name} QRコード" class="w-24 h-24 my-1 border rounded p-1 bg-white" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'w-24 h-24 my-1 border rounded flex items-center justify-center text-[9px] text-gray-500 bg-gray-50',textContent:spot.qrCode}))">
+                <button type="button" onclick="handleScanSuccess('${spot.qrCode}')" class="mt-1 w-full bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-900 border border-amber-300 rounded text-[9px] py-1 font-bold transition">
                     ⚡ このスタンプを取得
                 </button>
             `;
             qrDisplayContainer.appendChild(card);
         });
 
-        // カメラ起動関数
         function startScanner() {
             if (scannerIsRunning) return;
-
             const resultEl = document.getElementById('scan-result');
             resultEl.innerText = "カメラを初期化中...";
-
             html5QrCode = new Html5Qrcode("reader");
+            const onSuccess = (decodedText) => { handleScanSuccess(decodedText); stopScanner(); };
             html5QrCode.start(
                 { facingMode: "environment" },
                 { fps: 10, qrbox: { width: 220, height: 220 } },
-                (decodedText) => {
-                    handleScanSuccess(decodedText);
-                    stopScanner();
-                },
+                onSuccess,
                 () => {}
             ).then(() => {
                 scannerIsRunning = true;
                 resultEl.innerText = "QRコードをカメラにかざしてください";
             }).catch(() => {
-                html5QrCode.start(
-                    {},
-                    { fps: 10, qrbox: { width: 220, height: 220 } },
-                    (decodedText) => { handleScanSuccess(decodedText); stopScanner(); },
-                    () => {}
-                ).then(() => {
-                    scannerIsRunning = true;
-                    resultEl.innerText = "QRコードをカメラにかざしてください";
-                }).catch(e => {
-                    resultEl.innerText = "カメラの起動に失敗しました（権限をご確認ください）";
-                    console.error(e);
-                });
+                html5QrCode.start({}, { fps: 10, qrbox: { width: 220, height: 220 } }, onSuccess, () => {})
+                    .then(() => { scannerIsRunning = true; resultEl.innerText = "QRコードをカメラにかざしてください"; })
+                    .catch(e => { resultEl.innerText = "カメラを起動できません（権限をご確認ください）"; console.error(e); });
             });
         }
 
-        // カメラ停止関数
         function stopScanner() {
             if (html5QrCode && scannerIsRunning) {
                 html5QrCode.stop().then(() => {
                     scannerIsRunning = false;
                     const res = document.getElementById('scan-result');
                     if (res) res.innerText = "カメラは停止しています";
-                }).catch(err => {
-                    console.error("カメラ停止エラー", err);
-                });
+                }).catch(err => console.error("カメラ停止エラー", err));
             }
         }
 
-        // QRコード読み取り成功時の処理
         function handleScanSuccess(decodedText) {
             const matchedSpot = spots.find(spot => spot.qrCode === decodedText);
-
             if (matchedSpot) {
                 showBriefCard(matchedSpot);
                 if (!collectedStamps.includes(matchedSpot.id)) {
@@ -377,24 +440,17 @@
                     saveUnlockedCoupons();
                     newestStampId = matchedSpot.id;
                     localStorage.setItem('kanazawa_stamps', JSON.stringify(collectedStamps));
-
-                    if (navigator.vibrate) {
-                        navigator.vibrate(200);
-                    }
-
+                    if (navigator.vibrate) navigator.vibrate(200);
                     alert(`🎉 【${matchedSpot.name}】のスタンプをゲットしました！\n${alreadyUnlocked ? "クーポンの獲得・発券履歴は変更されません。" : "専用クーポンが利用可能になりました！"}`);
                     switchTab('stamps');
                     updateStampsUI();
                 } else {
-                    alert(`ℹ️ 【${matchedSpot.name}】のスタンプはすでに獲得済みです！\n上部に解説とみどころを表示しました。`);
+                    alert(`ℹ️ 【${matchedSpot.name}】のスタンプはすでに獲得済みです！\n上部に解説と見どころを表示しました。`);
                 }
             } else {
                 alert(`⚠️ 有効な町家QRコードではありません (${decodedText})`);
             }
         }
-
-        // モーダル制御
-        let pendingSpotId = null;
 
         function openModal(spotId) {
             pendingSpotId = spotId;
@@ -409,7 +465,12 @@
             pendingSpotId = null;
         }
 
-        // クーポン発券処理
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !document.getElementById('confirm-modal').classList.contains('hidden')) {
+                closeModal();
+            }
+        });
+
         function issueCoupon(spotId) {
             closeModal();
             const previous = couponStates[spotId];
@@ -418,19 +479,15 @@
                 updateStampsUI();
                 return;
             }
-            const expireTime = Date.now() + 5 * 60 * 1000;
-            couponStates[spotId] = { expireTime: expireTime, isUsed: false };
+            couponStates[spotId] = { expireTime: Date.now() + 5 * 60 * 1000, isUsed: false };
             localStorage.setItem('kanazawa_coupon_states', JSON.stringify(couponStates));
             updateStampsUI();
         }
 
-        // カウントダウン処理
         function startCountdown(spotId, expireTime) {
             if (timerIntervals[spotId]) clearInterval(timerIntervals[spotId]);
-
             function updateTimer() {
-                const now = Date.now();
-                const diff = Math.ceil((expireTime - now) / 1000);
+                const diff = Math.ceil((expireTime - Date.now()) / 1000);
                 const timerEl = document.getElementById(`coupon-timer-${spotId}`);
                 if (diff <= 0) {
                     clearInterval(timerIntervals[spotId]);
@@ -439,12 +496,11 @@
                     localStorage.setItem('kanazawa_coupon_states', JSON.stringify(couponStates));
                     updateStampsUI();
                 } else if (timerEl) {
-                    const minutes = Math.floor(diff / 60);
-                    const seconds = diff % 60;
-                    timerEl.innerText = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                    const m = Math.floor(diff / 60);
+                    const s = diff % 60;
+                    timerEl.innerText = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
                 }
             }
-
             updateTimer();
             timerIntervals[spotId] = setInterval(updateTimer, 1000);
         }
@@ -470,6 +526,7 @@
             if (!grid) return;
             grid.innerHTML = "";
             const count = spots.filter(spot => collectedStamps.includes(spot.id)).length;
+            document.getElementById('header-progress').textContent = `${count}/${spots.length} 達成`;
             document.getElementById('stamp-count').textContent = `${count} / ${spots.length}個`;
             document.getElementById('stamp-progress').setAttribute('aria-valuenow', count);
             document.getElementById('stamp-progress-fill').style.width = `${count / spots.length * 100}%`;
@@ -491,7 +548,7 @@
                 const badge = document.getElementById(`map-stamp-${spot.id}`);
                 if (badge && collectedStamps.includes(spot.id)) {
                     badge.className = 'px-3 py-1.5 rounded text-[11px] font-bold shadow-sm bg-amber-100 text-amber-800 border border-amber-300';
-                    badge.textContent = '✅ スタンプ取得済';
+                    badge.textContent = '✅ 取得済';
                 } else if (badge) {
                     badge.className = 'px-3 py-1.5 rounded text-[11px] font-bold shadow-sm bg-gray-200 text-gray-600';
                     badge.textContent = '🔒 未獲得';
@@ -503,7 +560,6 @@
             if (couponContainer) {
                 Object.values(timerIntervals).forEach(clearInterval);
                 couponContainer.innerHTML = `<h3 class="font-bold text-xs text-gray-500 uppercase mb-2">🎟️ スポット別特典クーポン一覧</h3>`;
-
                 spots.forEach(spot => {
                     const state = couponStates[spot.id] || { expireTime: 0, isUsed: false };
                     const now = Date.now();
@@ -553,7 +609,7 @@
                                 <span class="text-[10px] text-amber-700 font-bold">発券可能</span>
                             </div>
                             <h4 class="font-bold text-xs text-gray-800 mb-2">${spot.couponTitle}</h4>
-                            <button onclick="openModal(${spot.id})" class="w-full bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold py-2 px-3 rounded text-xs shadow transition flex items-center justify-center gap-1">
+                            <button type="button" onclick="openModal(${spot.id})" class="w-full bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold py-2 px-3 rounded text-xs shadow transition flex items-center justify-center gap-1">
                                 <span>🎟️</span>
                                 <span>このクーポンの発券手続きへ</span>
                             </button>
@@ -566,13 +622,9 @@
         }
 
         function switchTab(tabName) {
-            if (tabName !== 'scan') {
-                stopScanner();
-            }
-
+            if (tabName !== 'scan') stopScanner();
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
             document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-
             ['map', 'scan', 'stamps'].forEach(t => {
                 const btn = document.getElementById(`btn-${t}`);
                 if (btn) {
@@ -581,18 +633,11 @@
                         : "flex flex-col items-center text-gray-400 text-xs";
                 }
             });
-
-            if (tabName === 'scan') {
-                startScanner();
-            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (tabName === 'scan') startScanner();
         }
 
         updateStampsUI();
     </script>
 </body>
 </html>
-```[cite: 17]
-
-### 反映後の確認ポイント
-* QR読取直後に「スタンプ・特典」タブへ切り替わっても、画面上部に `#spot-brief-card` でそのスポットの解説と見どころが残るため、モニター調査でも読みやすさを評価しやすくなります[cite: 17]。
-* もしGitHub Pages側のキャッシュが効いている場合は、反映後にスーパーリロード（またはシークレットタブ）で確認してください。
